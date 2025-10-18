@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Dustbin Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            box-sizing: border-box;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .dustbin-animation {
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .pulse-dot {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .fill-animation {
+            transition: height 1s ease-in-out;
+        }
+        .chart-bar {
+            transition: all 0.5s ease;
+        }
+        .chart-bar:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+        .status-card {
+            transition: all 0.3s ease;
+        }
+        .status-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        .notification-slide {
+            animation: slideInRight 0.5s ease-out;
+        }
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .gauge {
+            transform: rotate(-90deg);
+        }
+        .gauge-fill {
+            transition: stroke-dashoffset 1s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen font-sans">
+    <!-- Header -->
+    <header class="gradient-bg text-white shadow-lg">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="text-3xl">🗑️</div>
+                    <div>
+                        <h1 class="text-2xl font-bold">Smart Dustbin System</h1>
+                        <p class="text-blue-100 text-sm">IoT Waste Management Dashboard</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="text-right">
+                        <div class="text-sm text-blue-100">System Status</div>
+                        <div class="flex items-center">
+                            <div class="w-2 h-2 bg-green-400 rounded-full pulse-dot mr-2"></div>
+                            <span class="text-sm font-medium">Online</span>
+                        </div>
+                    </div>
+                    <button onclick="toggleNotifications()" class="bg-white bg-opacity-20 hover:bg-opacity-30 px-4 py-2 rounded-lg transition-all">
+                        🔔 <span id="notificationCount" class="bg-red-500 text-xs px-2 py-1 rounded-full ml-1">3</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dashboard -->
+    <main class="container mx-auto px-6 py-8 max-w-7xl">
+        <!-- Quick Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="status-card bg-white rounded-xl shadow-lg p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Total Dustbins</p>
+                        <p class="text-3xl font-bold text-gray-800" id="totalDustbins">12</p>
+                    </div>
+                    <div class="bg-blue-100 p-3 rounded-full">
+                        <div class="text-2xl">🗑️</div>
+                    </div>
+                </div>
+                <div class="mt-4 flex items-center text-sm">
+                    <span class="text-green-600 font-medium">+2</span>
+                    <span class="text-gray-600 ml-1">from last month</span>
+                </div>
+            </div>
+
+            <div class="status-card bg-white rounded-xl shadow-lg p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Needs Collection</p>
+                        <p class="text-3xl font-bold text-red-600" id="needsCollection">4</p>
+                    </div>
+                    <div class="bg-red-100 p-3 rounded-full">
+                        <div class="text-2xl">⚠️</div>
+                    </div>
+                </div>
+                <div class="mt-4 flex items-center text-sm">
+                    <span class="text-red-600 font-medium">High Priority</span>
+                </div>
+            </div>
+
+            <div class="status-card bg-white rounded-xl shadow-lg p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Collections Today</p>
+                        <p class="text-3xl font-bold text-green-600" id="collectionsToday">8</p>
+                    </div>
+                    <div class="bg-green-100 p-3 rounded-full">
+                        <div class="text-2xl">✅</div>
+                    </div>
+                </div>
+                <div class="mt-4 flex items-center text-sm">
+                    <span class="text-green-600 font-medium">67% complete</span>
+                </div>
+            </div>
+
+            <div class="status-card bg-white rounded-xl shadow-lg p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Avg Fill Level</p>
+                        <p class="text-3xl font-bold text-yellow-600" id="avgFillLevel">68%</p>
+                    </div>
+                    <div class="bg-yellow-100 p-3 rounded-full">
+                        <div class="text-2xl">📊</div>
+                    </div>
+                </div>
+                <div class="mt-4 flex items-center text-sm">
+                    <span class="text-yellow-600 font-medium">Moderate</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Dustbin List -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xl font-bold text-gray-800">Dustbin Status</h2>
+                        <div class="flex space-x-2">
+                            <button onclick="refreshData()" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm transition-all">
+                                🔄 Refresh
+                            </button>
+                            <button onclick="openAddDustbinModal()" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg text-sm transition-all">
+                                + Add Dustbin
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="dustbinList" class="space-y-4">
+                        <!-- Dustbins will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Sidebar -->
+            <div class="space-y-6">
+                <!-- Real-time Analytics -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4">Real-time Analytics</h3>
+                    
+                    <!-- Fill Level Distribution -->
+                    <div class="mb-6">
+                        <h4 class="text-sm font-medium text-gray-600 mb-3">Fill Level Distribution</h4>
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="flex items-center">
+                                    <div class="w-3 h-3 bg-green-500 rounded-full mr-2"></div>
+                                    0-30% (Empty)
+                                </span>
+                                <span class="font-medium" id="emptyCount">3</span>
+                            </div>
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="flex items-center">
+                                    <div class="w-3 h-3 bg-yellow-500 rounded-full mr-2"></div>
+                                    31-70% (Moderate)
+                                </span>
+                                <span class="font-medium" id="moderateCount">5</span>
+                            </div>
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="flex items-center">
+                                    <div class="w-3 h-3 bg-red-500 rounded-full mr-2"></div>
+                                    71-100% (Full)
+                                </span>
+                                <span class="font-medium" id="fullCount">4</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Collection Efficiency Chart -->
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-600 mb-3">Weekly Collections</h4>
+                        <div class="flex items-end justify-between h-32 space-x-1">
+                            <div class="flex flex-col items-center">
+                                <div class="chart-bar bg-blue-500 w-6 rounded-t" style="height: 60%" title="Monday: 8 collections"></div>
+                                <span class="text-xs text-gray-600 mt-1">Mon</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <div class="chart-bar bg-blue-500 w-6 rounded-t" style="height: 75%" title="Tuesday: 10 collections"></div>
+                                <span class="text-xs text-gray-600 mt-1">Tue</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <div class="chart-bar bg-blue-500 w-6 rounded-t" style="height: 45%" title="Wednesday: 6 collections"></div>
+                                <span class="text-xs text-gray-600 mt-1">Wed</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <div class="chart-bar bg-blue-500 w-6 rounded-t" style="height: 90%" title="Thursday: 12 collections"></div>
+                                <span class="text-xs text-gray-600 mt-1">Thu</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <div class="chart-bar bg-blue-500 w-6 rounded-t" style="height: 80%" title="Friday: 11 collections"></div>
+                                <span class="text-xs text-gray-600 mt-1">Fri</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <div class="chart-bar bg-blue-500 w-6 rounded-t" style="height: 35%" title="Saturday: 5 collections"></div>
+                                <span class="text-xs text-gray-600 mt-1">Sat</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <div class="chart-bar bg-blue-500 w-6 rounded-t" style="height: 25%" title="Sunday: 3 collections"></div>
+                                <span class="text-xs text-gray-600 mt-1">Sun</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4">Recent Activity</h3>
+                    <div id="activityFeed" class="space-y-3">
+                        <!-- Activity items will be populated by JavaScript -->
+                    </div>
+                </div>
+
+                <!-- System Controls -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4">System Controls</h3>
+                    <div class="space-y-3">
+                        <button onclick="scheduleCollection()" class="w-full bg-blue-500 hover:bg-blue-600 text-white py-2 px-4 rounded-lg transition-all">
+                            📅 Schedule Collection
+                        </button>
+                        <button onclick="generateReport()" class="w-full bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded-lg transition-all">
+                            📊 Generate Report
+                        </button>
+                        <button onclick="optimizeRoutes()" class="w-full bg-purple-500 hover:bg-purple-600 text-white py-2 px-4 rounded-lg transition-all">
+                            🗺️ Optimize Routes
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Add Dustbin Modal -->
+    <div id="addDustbinModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-xl p-6 w-full max-w-md mx-4">
+            <h2 class="text-xl font-bold mb-4">Add New Smart Dustbin</h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Dustbin ID</label>
+                    <input id="dustbinId" type="text" placeholder="e.g., DB-013" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Location</label>
+                    <input id="dustbinLocation" type="text" placeholder="e.g., Main Street Corner" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Type</label>
+                    <select id="dustbinType" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="general">General Waste</option>
+                        <option value="recyclable">Recyclable</option>
+                        <option value="organic">Organic Waste</option>
+                        <option value="hazardous">Hazardous</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Capacity (Liters)</label>
+                    <input id="dustbinCapacity" type="number" placeholder="e.g., 120" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+            <div class="flex justify-end space-x-3 mt-6">
+                <button onclick="closeAddDustbinModal()" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-lg transition-all">Cancel</button>
+                <button onclick="addDustbin()" class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-all">Add Dustbin</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifications Panel -->
+    <div id="notificationsPanel" class="fixed top-0 right-0 h-full w-80 bg-white shadow-2xl transform translate-x-full transition-transform duration-300 z-50">
+        <div class="p-6 border-b">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold">Notifications</h3>
+                <button onclick="toggleNotifications()" class="text-gray-500 hover:text-gray-700">✕</button>
+            </div>
+        </div>
+        <div class="p-6 space-y-4" id="notificationsList">
+            <!-- Notifications will be populated by JavaScript -->
+        </div>
+    </div>
+
+    <script>
+        // Sample data
+        let dustbins = [
+            { id: 'DB-001', location: 'Main Street Corner', type: 'general', capacity: 120, fillLevel: 85, status: 'full', lastCollection: '2024-01-15', battery: 78 },
+            { id: 'DB-002', location: 'Park Entrance', type: 'recyclable', capacity: 100, fillLevel: 45, status: 'moderate', lastCollection: '2024-01-16', battery: 92 },
+            { id: 'DB-003', location: 'Shopping Mall', type: 'general', capacity: 150, fillLevel: 92, status: 'full', lastCollection: '2024-01-14', battery: 65 },
+            { id: 'DB-004', location: 'Bus Stop A', type: 'general', capacity: 80, fillLevel: 23, status: 'empty', lastCollection: '2024-01-16', battery: 88 },
+            { id: 'DB-005', location: 'Office Complex', type: 'recyclable', capacity: 120, fillLevel: 67, status: 'moderate', lastCollection: '2024-01-15', battery: 74 },
+            { id: 'DB-006', location: 'School Gate', type: 'organic', capacity: 100, fillLevel: 89, status: 'full', lastCollection: '2024-01-14', battery: 56 },
+            { id: 'DB-007', location: 'Hospital Entrance', type: 'hazardous', capacity: 60, fillLevel: 34, status: 'moderate', lastCollection: '2024-01-16', battery: 91 },
+            { id: 'DB-008', location: 'Restaurant Row', type: 'organic', capacity: 110, fillLevel: 78, status: 'full', lastCollection: '2024-01-15', battery: 82 }
+        ];
+
+        let notifications = [
+            { id: 1, type: 'alert', message: 'DB-003 is 92% full - urgent collection needed', time: '5 min ago', read: false },
+            { id: 2, type: 'warning', message: 'DB-006 battery level low (56%)', time: '15 min ago', read: false },
+            { id: 3, type: 'info', message: 'Collection route optimized - 12% efficiency gain', time: '1 hour ago', read: false },
+            { id: 4, type: 'success', message: 'DB-002 successfully collected', time: '2 hours ago', read: true }
+        ];
+
+        let activityLog = [
+            { action: 'Collection completed', target: 'DB-002', time: '10:30 AM', type: 'success' },
+            { action: 'Fill level alert', target: 'DB-003', time: '10:15 AM', type: 'warning' },
+            { action: 'Battery low warning', target: 'DB-006', time: '09:45 AM', type: 'warning' },
+            { action: 'New dustbin added', target: 'DB-008', time: '09:20 AM', type: 'info' },
+            { action: 'Route optimized', target: 'Zone A', time: '08:30 AM', type: 'success' }
+        ];
+
+        // Render functions
+        function renderDustbins() {
+            const dustbinList = document.getElementById('dustbinList');
+            dustbinList.innerHTML = dustbins.map(dustbin => {
+                const statusColor = dustbin.status === 'full' ? 'red' : 
+                                  dustbin.status === 'moderate' ? 'yellow' : 'green';
+                const statusIcon = dustbin.status === 'full' ? '🔴' : 
+                                 dustbin.status === 'moderate' ? '🟡' : '🟢';
+                const typeIcon = dustbin.type === 'general' ? '🗑️' : 
+                               dustbin.type === 'recyclable' ? '♻️' : 
+                               dustbin.type === 'organic' ? '🌱' : '☢️';
+
+                return `
+                    <div class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-all">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center space-x-3">
+                                <div class="text-2xl">${typeIcon}</div>
+                                <div>
+                                    <h4 class="font-semibold text-gray-800">${dustbin.id}</h4>
+                                    <p class="text-sm text-gray-600">${dustbin.location}</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-lg">${statusIcon}</span>
+                                    <span class="text-sm font-medium text-${statusColor}-600 capitalize">${dustbin.status}</span>
+                                </div>
+                                <p class="text-xs text-gray-500">Last: ${dustbin.lastCollection}</p>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-3 gap-4 mb-3">
+                            <div class="text-center">
+                                <div class="relative w-16 h-16 mx-auto">
+                                    <svg class="gauge w-16 h-16" viewBox="0 0 36 36">
+                                        <path class="gauge-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" 
+                                              fill="none" stroke="#e5e7eb" stroke-width="2"/>
+                                        <path class="gauge-fill" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" 
+                                              fill="none" stroke="${statusColor === 'red' ? '#ef4444' : statusColor === 'yellow' ? '#f59e0b' : '#10b981'}" 
+                                              stroke-width="2" stroke-dasharray="${dustbin.fillLevel}, 100"/>
+                                    </svg>
+                                    <div class="absolute inset-0 flex items-center justify-center">
+                                        <span class="text-xs font-bold">${dustbin.fillLevel}%</span>
+                                    </div>
+                                </div>
+                                <p class="text-xs text-gray-600 mt-1">Fill Level</p>
+                            </div>
+                            
+                            <div class="text-center">
+                                <div class="text-lg font-bold text-gray-800">${dustbin.capacity}L</div>
+                                <p class="text-xs text-gray-600">Capacity</p>
+                            </div>
+                            
+                            <div class="text-center">
+                                <div class="text-lg font-bold ${dustbin.battery < 60 ? 'text-red-600' : 'text-green-600'}">${dustbin.battery}%</div>
+                                <p class="text-xs text-gray-600">Battery</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex space-x-2">
+                            <button onclick="collectDustbin('${dustbin.id}')" 
+                                    class="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-2 px-3 rounded text-sm transition-all">
+                                🚛 Collect
+                            </button>
+                            <button onclick="viewDetails('${dustbin.id}')" 
+                                    class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-2 px-3 rounded text-sm transition-all">
+                                📊 Details
+                            </button>
+                            <button onclick="deleteDustbin('${dustbin.id}')" 
+                                    class="bg-red-500 hover:bg-red-600 text-white py-2 px-3 rounded text-sm transition-all">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            updateStats();
+        }
+
+        function renderNotifications() {
+            const notificationsList = document.getElementById('notificationsList');
+            notificationsList.innerHTML = notifications.map(notification => {
+                const iconMap = {
+                    'alert': '🚨',
+                    'warning': '⚠️',
+                    'info': 'ℹ️',
+                    'success': '✅'
+                };
+                
+                return `
+                    <div class="notification-slide p-3 border-l-4 border-${notification.type === 'alert' ? 'red' : notification.type === 'warning' ? 'yellow' : notification.type === 'success' ? 'green' : 'blue'}-500 bg-gray-50 rounded ${notification.read ? 'opacity-60' : ''}">
+                        <div class="flex items-start space-x-3">
+                            <span class="text-lg">${iconMap[notification.type]}</span>
+                            <div class="flex-1">
+                                <p class="text-sm text-gray-800">${notification.message}</p>
+                                <p class="text-xs text-gray-500 mt-1">${notification.time}</p>
+                            </div>
+                            <button onclick="markAsRead(${notification.id})" class="text-gray-400 hover:text-gray-600">
+                                ${notification.read ? '✓' : '○'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderActivity() {
+            const activityFeed = document.getElementById('activityFeed');
+            activityFeed.innerHTML = activityLog.slice(0, 5).map(activity => {
+                const iconMap = {
+                    'success': '✅',
+                    'warning': '⚠️',
+                    'info': 'ℹ️',
+                    'error': '❌'
+                };
+                
+                return `
+                    <div class="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded">
+                        <span class="text-lg">${iconMap[activity.type]}</span>
+                        <div class="flex-1">
+                            <p class="text-sm text-gray-800">${activity.action}</p>
+                            <p class="text-xs text-gray-500">${activity.target} • ${activity.time}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateStats() {
+            const total = dustbins.length;
+            const needsCollection = dustbins.filter(d => d.status === 'full').length;
+            const avgFill = Math.round(dustbins.reduce((sum, d) => sum + d.fillLevel, 0) / total);
+            
+            const empty = dustbins.filter(d => d.fillLevel <= 30).length;
+            const moderate = dustbins.filter(d => d.fillLevel > 30 && d.fillLevel <= 70).length;
+            const full = dustbins.filter(d => d.fillLevel > 70).length;
+
+            document.getElementById('totalDustbins').textContent = total;
+            document.getElementById('needsCollection').textContent = needsCollection;
+            document.getElementById('avgFillLevel').textContent = `${avgFill}%`;
+            document.getElementById('emptyCount').textContent = empty;
+            document.getElementById('moderateCount').textContent = moderate;
+            document.getElementById('fullCount').textContent = full;
+            
+            // Update notification count
+            const unreadCount = notifications.filter(n => !n.read).length;
+            document.getElementById('notificationCount').textContent = unreadCount;
+        }
+
+        // Modal functions
+        function openAddDustbinModal() {
+            document.getElementById('addDustbinModal').classList.remove('hidden');
+        }
+
+        function closeAddDustbinModal() {
+            document.getElementById('addDustbinModal').classList.add('hidden');
+            // Clear form
+            document.getElementById('dustbinId').value = '';
+            document.getElementById('dustbinLocation').value = '';
+            document.getElementById('dustbinType').value = 'general';
+            document.getElementById('dustbinCapacity').value = '';
+        }
+
+        function addDustbin() {
+            const id = document.getElementById('dustbinId').value.trim();
+            const location = document.getElementById('dustbinLocation').value.trim();
+            const type = document.getElementById('dustbinType').value;
+            const capacity = parseInt(document.getElementById('dustbinCapacity').value);
+
+            if (id && location && capacity) {
+                const newDustbin = {
+                    id: id,
+                    location: location,
+                    type: type,
+                    capacity: capacity,
+                    fillLevel: Math.floor(Math.random() * 30), // Start with low fill level
+                    status: 'empty',
+                    lastCollection: new Date().toISOString().split('T')[0],
+                    battery: 100
+                };
+
+                dustbins.push(newDustbin);
+                renderDustbins();
+                closeAddDustbinModal();
+                
+                // Add to activity log
+                activityLog.unshift({
+                    action: 'New dustbin added',
+                    target: id,
+                    time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+                    type: 'info'
+                });
+                renderActivity();
+                
+                showToast(`Dustbin ${id} added successfully!`, 'success');
+            }
+        }
+
+        // Action functions
+        function collectDustbin(id) {
+            const dustbin = dustbins.find(d => d.id === id);
+            if (dustbin) {
+                dustbin.fillLevel = Math.floor(Math.random() * 20); // Reset to low level
+                dustbin.status = 'empty';
+                dustbin.lastCollection = new Date().toISOString().split('T')[0];
+                
+                renderDustbins();
+                
+                // Add to activity log
+                activityLog.unshift({
+                    action: 'Collection completed',
+                    target: id,
+                    time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+                    type: 'success'
+                });
+                renderActivity();
+                
+                showToast(`${id} collected successfully!`, 'success');
+            }
+        }
+
+        function deleteDustbin(id) {
+            if (confirm(`Are you sure you want to remove dustbin ${id}?`)) {
+                dustbins = dustbins.filter(d => d.id !== id);
+                renderDustbins();
+                showToast(`Dustbin ${id} removed`, 'info');
+            }
+        }
+
+        function viewDetails(id) {
+            const dustbin = dustbins.find(d => d.id === id);
+            if (dustbin) {
+                alert(`Dustbin Details:\n\nID: ${dustbin.id}\nLocation: ${dustbin.location}\nType: ${dustbin.type}\nCapacity: ${dustbin.capacity}L\nFill Level: ${dustbin.fillLevel}%\nBattery: ${dustbin.battery}%\nLast Collection: ${dustbin.lastCollection}`);
+            }
+        }
+
+        function refreshData() {
+            // Simulate real-time data updates
+            dustbins.forEach(dustbin => {
+                // Randomly increase fill levels
+                if (dustbin.fillLevel < 95) {
+                    dustbin.fillLevel += Math.floor(Math.random() * 5);
+                }
+                
+                // Update status based on fill level
+                if (dustbin.fillLevel > 70) {
+                    dustbin.status = 'full';
+                } else if (dustbin.fillLevel > 30) {
+                    dustbin.status = 'moderate';
+                } else {
+                    dustbin.status = 'empty';
+                }
+                
+                // Randomly decrease battery
+                if (dustbin.battery > 10) {
+                    dustbin.battery -= Math.floor(Math.random() * 2);
+                }
+            });
+            
+            renderDustbins();
+            showToast('Data refreshed!', 'info');
+        }
+
+        function scheduleCollection() {
+            const fullDustbins = dustbins.filter(d => d.status === 'full');
+            if (fullDustbins.length > 0) {
+                showToast(`Collection scheduled for ${fullDustbins.length} dustbins`, 'success');
+            } else {
+                showToast('No dustbins need collection at this time', 'info');
+            }
+        }
+
+        function generateReport() {
+            const reportData = {
+                totalDustbins: dustbins.length,
+                avgFillLevel: Math.round(dustbins.reduce((sum, d) => sum + d.fillLevel, 0) / dustbins.length),
+                collectionsNeeded: dustbins.filter(d => d.status === 'full').length,
+                lowBattery: dustbins.filter(d => d.battery < 60).length
+            };
+            
+            const reportText = `SMART DUSTBIN REPORT\n\nTotal Dustbins: ${reportData.totalDustbins}\nAverage Fill Level: ${reportData.avgFillLevel}%\nCollections Needed: ${reportData.collectionsNeeded}\nLow Battery Alerts: ${reportData.lowBattery}`;
+            
+            // Create and download report
+            const blob = new Blob([reportText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'dustbin-report.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            showToast('Report generated and downloaded!', 'success');
+        }
+
+        function optimizeRoutes() {
+            showToast('Routes optimized! 15% efficiency improvement estimated.', 'success');
+            
+            // Add to activity log
+            activityLog.unshift({
+                action: 'Routes optimized',
+                target: 'All zones',
+                time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+                type: 'success'
+            });
+            renderActivity();
+        }
+
+        function toggleNotifications() {
+            const panel = document.getElementById('notificationsPanel');
+            panel.classList.toggle('translate-x-full');
+        }
+
+        function markAsRead(id) {
+            const notification = notifications.find(n => n.id === id);
+            if (notification) {
+                notification.read = true;
+                renderNotifications();
+                updateStats();
+            }
+        }
+
+        function showToast(message, type) {
+            const toast = document.createElement('div');
+            toast.className = `fixed bottom-4 right-4 px-6 py-3 rounded-lg text-white z-50 notification-slide ${
+                type === 'success' ? 'bg-green-500' : 
+                type === 'error' ? 'bg-red-500' : 
+                type === 'warning' ? 'bg-yellow-500' : 'bg-blue-500'
+            }`;
+            toast.textContent = message;
+            
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        // Simulate real-time updates
+        function simulateRealTimeUpdates() {
+            setInterval(() => {
+                // Randomly update some dustbins
+                const randomDustbin = dustbins[Math.floor(Math.random() * dustbins.length)];
+                if (randomDustbin && Math.random() > 0.8) { // 20% chance
+                    if (randomDustbin.fillLevel < 95) {
+                        randomDustbin.fillLevel += Math.floor(Math.random() * 3) + 1;
+                        
+                        // Update status
+                        if (randomDustbin.fillLevel > 70) {
+                            randomDustbin.status = 'full';
+                        } else if (randomDustbin.fillLevel > 30) {
+                            randomDustbin.status = 'moderate';
+                        }
+                        
+                        renderDustbins();
+                    }
+                }
+            }, 5000); // Update every 5 seconds
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            renderDustbins();
+            renderNotifications();
+            renderActivity();
+            simulateRealTimeUpdates();
+        });
+
+        // Close modal when clicking outside
+        document.addEventListener('click', function(event) {
+            const modal = document.getElementById('addDustbinModal');
+            if (event.target === modal) {
+                closeAddDustbinModal();
+            }
+        });
+
+        // Close notifications panel when clicking outside
+        document.addEventListener('click', function(event) {
+            const panel = document.getElementById('notificationsPanel');
+            const button = event.target.closest('button[onclick="toggleNotifications()"]');
+            
+            if (!panel.contains(event.target) && !button && !panel.classList.contains('translate-x-full')) {
+                panel.classList.add('translate-x-full');
+            }
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'990a07a2409ecbb5',t:'MTc2MDgxMTQxOC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
